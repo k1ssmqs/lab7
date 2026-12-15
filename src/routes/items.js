@@ -1,5 +1,6 @@
 // Ресурс «речі» (/items) і підресурс «фото речі» (/items/:id/photo)
 const express = require('express');
+const path = require('node:path');
 const { pool } = require('../db');
 const { HttpError, methodNotAllowed, requireContentType } = require('../errors');
 const { parseId, parseName, parseDescription } = require('../validation');
@@ -24,7 +25,6 @@ async function findItem(id) {
   return rows[0];
 }
 
-// eslint-disable-next-line no-unused-vars
 function createItemsRouter(config) {
   const router = express.Router();
 
@@ -74,6 +74,18 @@ function createItemsRouter(config) {
       res.json(toItem(rows[0]));
     })
     .all(methodNotAllowed(['GET', 'HEAD', 'PATCH']));
+
+  router.route('/:id/photo')
+    // 5. Саме фото — браузер показує його як зображення
+    .get(async (req, res) => {
+      const row = await findItem(parseId(req.params.id));
+      if (!row.photo_filename) throw new HttpError(404, `У речі з id ${row.id} ще немає фото`);
+      res.type(row.photo_mime);                 // Content-Type: image/...
+      res.set('X-Content-Type-Options', 'nosniff');
+      // Без Content-Disposition: attachment, тому браузер показує фото, а не завантажує
+      res.sendFile(path.join(config.cacheDir, row.photo_filename));
+    })
+    .all(methodNotAllowed(['GET', 'HEAD']));
 
   return router;
 }
