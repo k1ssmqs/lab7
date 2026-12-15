@@ -4,6 +4,7 @@ const path = require('node:path');
 const { pool } = require('../db');
 const { HttpError, methodNotAllowed, requireContentType } = require('../errors');
 const { parseId, parseName, parseDescription } = require('../validation');
+const { upload, checkImage, savePhoto, deletePhoto } = require('../photos');
 
 // Перетворює рядок таблиці на JSON-представлення речі.
 // Назву файлу на диску клієнт не бачить — лише посилання на підресурс.
@@ -85,7 +86,31 @@ function createItemsRouter(config) {
       // Без Content-Disposition: attachment, тому браузер показує фото, а не завантажує
       res.sendFile(path.join(config.cacheDir, row.photo_filename));
     })
-    .all(methodNotAllowed(['GET', 'HEAD']));
+    // 6. Заміна фото (multipart/form-data, поле photo)
+    .put(requireContentType('multipart/form-data'), upload, async (req, res) => {
+      const id = parseId(req.params.id);
+      await findItem(id); // спочатку 404, якщо речі немає
+      if (!req.file) throw new HttpError(400, "Файл у полі photo обов'язковий");
+      const type = checkImage(req.file);
+      const filename = await savePhoto(config.cacheDir, req.file.buffer, type);
+
+      // Одним запитом записуємо нове фото і дізнаємося ім'я старого
+      const { rows } = await pool.query(
+        `UPDATE items AS i
+            SET photo_filename = $2, photo_mime = $3, updated_at = now()
+           FROM (SELECT id, photo_filename AS old_filename FROM items WHERE id = $1 FOR UPDATE) AS old
+          WHERE i.id = old.id
+      RETURNING i.*, old.old_filename`,
+        [id, filename, type.mime],
+      );
+      if (rows.length === 0) {
+        await deletePhoto(config.cacheDir, filename);
+        throw new HttpError(404, `Річ з id ${id} не знайдено`);
+      }
+      await deletePhoto(config.cacheDir, rows[0].old_filename); // старе фото більше не потрібне
+      res.json(toItem(rows[0]));
+    })
+    .all(methodNotAllowed(['GET', 'HEAD', 'PUT']));
 
   return router;
 }
