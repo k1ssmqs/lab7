@@ -1,0 +1,1466 @@
+{
+  "info": {
+    "name": "Lab7 — Сервіс інвентаризації",
+    "description": "Усі операції з таблиці API: успішні та помилкові сценарії. Запускайте папки по черзі (Run collection).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1. POST /register — реєстрація",
+      "item": [
+        {
+          "name": "201 — з фото",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Є заголовок Location\", () => pm.response.to.have.header(\"Location\"));",
+                  "const b = pm.response.json(); pm.collectionVariables.set(\"itemId\", b.id);",
+                  "pm.test(\"photo_url заданий\", () => pm.expect(b.photo_url).to.eql(`/items/${b.id}/photo`));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "register"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "inventory_name",
+                  "value": "Ноутбук HP ProBook",
+                  "type": "text"
+                },
+                {
+                  "key": "description",
+                  "value": "Кафедра, кімната 301",
+                  "type": "text"
+                },
+                {
+                  "key": "photo",
+                  "type": "file",
+                  "src": "test-data/laptop.jpg"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "201 — без фото",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 201\", () => pm.response.to.have.status(201));",
+                  "const b = pm.response.json(); pm.collectionVariables.set(\"noPhotoId\", b.id);",
+                  "pm.test(\"photo_url = null\", () => pm.expect(b.photo_url).to.be.null);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "register"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "inventory_name",
+                  "value": "Стіл письмовий",
+                  "type": "text"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "400 — без назви",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Єдиний формат помилки\", () => { const b = pm.response.json(); pm.expect(b).to.have.keys(\"status\",\"error\",\"message\"); pm.expect(b.status).to.eql(pm.response.code); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "register"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "description",
+                  "value": "Без назви",
+                  "type": "text"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "400 — файл не є зображенням",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Єдиний формат помилки\", () => { const b = pm.response.json(); pm.expect(b).to.have.keys(\"status\",\"error\",\"message\"); pm.expect(b.status).to.eql(pm.response.code); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "register"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "inventory_name",
+                  "value": "Тест",
+                  "type": "text"
+                },
+                {
+                  "key": "photo",
+                  "type": "file",
+                  "src": "test-data/not-image.txt"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "415 — JSON замість форми",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 415\", () => pm.response.to.have.status(415));",
+                  "pm.test(\"Єдиний формат помилки\", () => { const b = pm.response.json(); pm.expect(b).to.have.keys(\"status\",\"error\",\"message\"); pm.expect(b.status).to.eql(pm.response.code); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "register"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"inventory_name\": \"Тест\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "405 — GET /register",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 405\", () => pm.response.to.have.status(405));",
+                  "pm.test(\"Єдиний формат помилки\", () => { const b = pm.response.json(); pm.expect(b).to.have.keys(\"status\",\"error\",\"message\"); pm.expect(b.status).to.eql(pm.response.code); });",
+                  "pm.test(\"Є заголовок Allow\", () => pm.expect(pm.response.headers.get(\"Allow\")).to.eql(\"POST\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "register"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. GET /items — перелік",
+      "item": [
+        {
+          "name": "200 — усі речі",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Масив\", () => pm.expect(pm.response.json()).to.be.an(\"array\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/items",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "items"
+              ]
+            }
+          }
+        },
+        {
+          "name": "405 — POST /items",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 405\", () => pm.response.to.have.status(405));",
+                  "pm.test(\"Єдиний формат помилки\", () => { const b = pm.response.json(); pm.expect(b).to.have.keys(\"status\",\"error\",\"message\"); pm.expect(b.status).to.eql(pm.response.code); });",
+                  "pm.test(\"Є заголовок Allow\", () => pm.expect(pm.response.headers.get(\"Allow\")).to.eql(\"GET, HEAD\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/items",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "items"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. GET /items/{id} — одна річ",
+      "item": [
+        {
+          "name": "200 — річ",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Правильний id\", () => pm.expect(pm.response.json().id).to.eql(Number(pm.collectionVariables.get(\"itemId\"))));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/items/{{itemId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "items",
+                "{{itemId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "400 — некоректний id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Єдиний формат помилки\", () => { const b = pm.response.json(); pm.expect(b).to.have.keys(\"status\",\"error\",\"message\"); pm.expect(b.status).to.eql(pm.response.code); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/items/abc",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "items",
+                "abc"
+              ]
+            }
+          }
+        },
+        {
+          "name": "404 — річ не існує",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Єдиний формат помилки\", () => { const b = pm.response.json(); pm.expect(b).to.have.keys(\"status\",\"error\",\"message\"); pm.expect(b.status).to.eql(pm.response.code); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/items/999999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "items",
+                "999999"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. PATCH /items/{id} — зміна",
+      "item": [
+        {
+          "name": "200 — змінити опис",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Опис змінено\", () => pm.expect(pm.response.json().description).to.eql(\"Аудиторія 214\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/items/{{itemId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "items",
+                "{{itemId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"description\": \"Аудиторія 214\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "400 — порожня назва",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Єдиний формат помилки\", () => { const b = pm.response.json(); pm.expect(b).to.have.keys(\"status\",\"error\",\"message\"); pm.expect(b.status).to.eql(pm.response.code); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/items/{{itemId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "items",
+                "{{itemId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "400 — спроба змінити id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Єдиний формат помилки\", () => { const b = pm.response.json(); pm.expect(b).to.have.keys(\"status\",\"error\",\"message\"); pm.expect(b.status).to.eql(pm.response.code); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/items/{{itemId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "items",
+                "{{itemId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": 100\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "400 — некоректний JSON",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Єдиний формат помилки\", () => { const b = pm.response.json(); pm.expect(b).to.have.keys(\"status\",\"error\",\"message\"); pm.expect(b.status).to.eql(pm.response.code); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/items/{{itemId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "items",
+                "{{itemId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\": ",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "404 — річ не існує",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Єдиний формат помилки\", () => { const b = pm.response.json(); pm.expect(b).to.have.keys(\"status\",\"error\",\"message\"); pm.expect(b.status).to.eql(pm.response.code); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/items/999999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "items",
+                "999999"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"X\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "415 — не JSON",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 415\", () => pm.response.to.have.status(415));",
+                  "pm.test(\"Єдиний формат помилки\", () => { const b = pm.response.json(); pm.expect(b).to.have.keys(\"status\",\"error\",\"message\"); pm.expect(b.status).to.eql(pm.response.code); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/items/{{itemId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "items",
+                "{{itemId}}"
+              ]
+            },
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "name",
+                  "value": "X",
+                  "type": "text"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "405 — POST /items/{id}",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 405\", () => pm.response.to.have.status(405));",
+                  "pm.test(\"Єдиний формат помилки\", () => { const b = pm.response.json(); pm.expect(b).to.have.keys(\"status\",\"error\",\"message\"); pm.expect(b.status).to.eql(pm.response.code); });",
+                  "pm.test(\"Allow\", () => pm.expect(pm.response.headers.get(\"Allow\")).to.eql(\"GET, HEAD, PATCH, DELETE\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/items/{{itemId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "items",
+                "{{itemId}}"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. GET /items/{id}/photo — фото",
+      "item": [
+        {
+          "name": "200 — зображення",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Content-Type image/*\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.match(/^image\\//));",
+                  "pm.test(\"Без attachment\", () => pm.expect(pm.response.headers.get(\"Content-Disposition\")).to.be.undefined);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/items/{{itemId}}/photo",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "items",
+                "{{itemId}}",
+                "photo"
+              ]
+            }
+          }
+        },
+        {
+          "name": "404 — фото ще немає",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Єдиний формат помилки\", () => { const b = pm.response.json(); pm.expect(b).to.have.keys(\"status\",\"error\",\"message\"); pm.expect(b.status).to.eql(pm.response.code); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/items/{{noPhotoId}}/photo",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "items",
+                "{{noPhotoId}}",
+                "photo"
+              ]
+            }
+          }
+        },
+        {
+          "name": "404 — речі немає",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Єдиний формат помилки\", () => { const b = pm.response.json(); pm.expect(b).to.have.keys(\"status\",\"error\",\"message\"); pm.expect(b.status).to.eql(pm.response.code); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/items/999999/photo",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "items",
+                "999999",
+                "photo"
+              ]
+            }
+          }
+        },
+        {
+          "name": "400 — некоректний id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Єдиний формат помилки\", () => { const b = pm.response.json(); pm.expect(b).to.have.keys(\"status\",\"error\",\"message\"); pm.expect(b.status).to.eql(pm.response.code); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/items/-1/photo",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "items",
+                "-1",
+                "photo"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. PUT /items/{id}/photo — заміна фото",
+      "item": [
+        {
+          "name": "200 — замінити фото",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/items/{{itemId}}/photo",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "items",
+                "{{itemId}}",
+                "photo"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "photo",
+                  "type": "file",
+                  "src": "test-data/projector.png"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "400 — без файлу",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Єдиний формат помилки\", () => { const b = pm.response.json(); pm.expect(b).to.have.keys(\"status\",\"error\",\"message\"); pm.expect(b.status).to.eql(pm.response.code); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/items/{{itemId}}/photo",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "items",
+                "{{itemId}}",
+                "photo"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "comment",
+                  "value": "файлу немає",
+                  "type": "text"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "400 — не зображення",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Єдиний формат помилки\", () => { const b = pm.response.json(); pm.expect(b).to.have.keys(\"status\",\"error\",\"message\"); pm.expect(b.status).to.eql(pm.response.code); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/items/{{itemId}}/photo",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "items",
+                "{{itemId}}",
+                "photo"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "photo",
+                  "type": "file",
+                  "src": "test-data/not-image.txt"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "404 — речі немає",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Єдиний формат помилки\", () => { const b = pm.response.json(); pm.expect(b).to.have.keys(\"status\",\"error\",\"message\"); pm.expect(b.status).to.eql(pm.response.code); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/items/999999/photo",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "items",
+                "999999",
+                "photo"
+              ]
+            },
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "photo",
+                  "type": "file",
+                  "src": "test-data/projector.png"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "415 — не multipart",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 415\", () => pm.response.to.have.status(415));",
+                  "pm.test(\"Єдиний формат помилки\", () => { const b = pm.response.json(); pm.expect(b).to.have.keys(\"status\",\"error\",\"message\"); pm.expect(b.status).to.eql(pm.response.code); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/items/{{itemId}}/photo",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "items",
+                "{{itemId}}",
+                "photo"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"photo\": \"x\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "405 — DELETE /items/{id}/photo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 405\", () => pm.response.to.have.status(405));",
+                  "pm.test(\"Єдиний формат помилки\", () => { const b = pm.response.json(); pm.expect(b).to.have.keys(\"status\",\"error\",\"message\"); pm.expect(b.status).to.eql(pm.response.code); });",
+                  "pm.test(\"Allow\", () => pm.expect(pm.response.headers.get(\"Allow\")).to.eql(\"GET, HEAD, PUT\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/items/{{itemId}}/photo",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "items",
+                "{{itemId}}",
+                "photo"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "8. GET /search — пошук",
+      "item": [
+        {
+          "name": "200 — з фото",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Є photo_url\", () => pm.expect(pm.response.json()).to.have.property(\"photo_url\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/search?id={{itemId}}&includePhoto=on",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "id",
+                  "value": "{{itemId}}"
+                },
+                {
+                  "key": "includePhoto",
+                  "value": "on"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "200 — без фото",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Немає photo_url\", () => pm.expect(pm.response.json()).to.not.have.property(\"photo_url\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/search?id={{itemId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "id",
+                  "value": "{{itemId}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "400 — без id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Єдиний формат помилки\", () => { const b = pm.response.json(); pm.expect(b).to.have.keys(\"status\",\"error\",\"message\"); pm.expect(b.status).to.eql(pm.response.code); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/search?includePhoto=on",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "includePhoto",
+                  "value": "on"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "400 — id не число",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Єдиний формат помилки\", () => { const b = pm.response.json(); pm.expect(b).to.have.keys(\"status\",\"error\",\"message\"); pm.expect(b.status).to.eql(pm.response.code); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/search?id=abc",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "id",
+                  "value": "abc"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "404 — не знайдено",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Єдиний формат помилки\", () => { const b = pm.response.json(); pm.expect(b).to.have.keys(\"status\",\"error\",\"message\"); pm.expect(b.status).to.eql(pm.response.code); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/search?id=999999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "id",
+                  "value": "999999"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "405 — POST /search",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 405\", () => pm.response.to.have.status(405));",
+                  "pm.test(\"Єдиний формат помилки\", () => { const b = pm.response.json(); pm.expect(b).to.have.keys(\"status\",\"error\",\"message\"); pm.expect(b.status).to.eql(pm.response.code); });",
+                  "pm.test(\"Allow\", () => pm.expect(pm.response.headers.get(\"Allow\")).to.eql(\"GET, HEAD\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/search",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "search"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Форми і документація",
+      "item": [
+        {
+          "name": "200 — форма реєстрації",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"HTML\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"text/html\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/RegisterForm.html",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "RegisterForm.html"
+              ]
+            }
+          }
+        },
+        {
+          "name": "200 — форма пошуку",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"HTML\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.include(\"text/html\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/SearchForm.html",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "SearchForm.html"
+              ]
+            }
+          }
+        },
+        {
+          "name": "404 — неіснуючий шлях",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Єдиний формат помилки\", () => { const b = pm.response.json(); pm.expect(b).to.have.keys(\"status\",\"error\",\"message\"); pm.expect(b.status).to.eql(pm.response.code); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/unknown",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "unknown"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "7. DELETE /items/{id} — видалення",
+      "item": [
+        {
+          "name": "204 — видалити",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 204\", () => pm.response.to.have.status(204));",
+                  "pm.test(\"Тіла немає\", () => pm.expect(pm.response.text()).to.eql(\"\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/items/{{itemId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "items",
+                "{{itemId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "404 — уже видалено",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 404\", () => pm.response.to.have.status(404));",
+                  "pm.test(\"Єдиний формат помилки\", () => { const b = pm.response.json(); pm.expect(b).to.have.keys(\"status\",\"error\",\"message\"); pm.expect(b.status).to.eql(pm.response.code); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/items/{{itemId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "items",
+                "{{itemId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "400 — некоректний id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Статус 400\", () => pm.response.to.have.status(400));",
+                  "pm.test(\"Єдиний формат помилки\", () => { const b = pm.response.json(); pm.expect(b).to.have.keys(\"status\",\"error\",\"message\"); pm.expect(b.status).to.eql(pm.response.code); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/items/0",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "items",
+                "0"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000"
+    },
+    {
+      "key": "itemId",
+      "value": "1"
+    },
+    {
+      "key": "noPhotoId",
+      "value": "2"
+    }
+  ]
+}

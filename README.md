@@ -47,6 +47,7 @@ node src/index.js --host <address> --port <number> --cache <dir>
 
 - Сервер у контейнері запускається через **nodemon** (залежність для розробки): зміна файлів у `src/` чи `docs/` перезапускає його без перезбирання образу. Теки `src`, `public`, `docs` підключені до контейнера як bind mount.
 - Інспектор Node.js слухає порт **9229** (доступний лише з `localhost`). У Chrome відкрийте `chrome://inspect` → *Configure…* → `localhost:9229` → *inspect*.
+- Колекція Postman: `collection.json` у корені (змінна колекції `baseUrl`, типово `http://localhost:3000`). Імпорт: Postman → *Import* → файл. Для запитів із файлами встановіть *Settings → General → Working directory* = тека проєкту.
 - Тестові файли: `test-data/` (два зображення і текстовий файл для перевірки помилки 400).
 
 ## Таблиця API
