@@ -33,8 +33,9 @@ function createFormsRouter(config) {
 
       let filename = null;
       let mime = null;
-      // Фото необов'язкове: річ можна зареєструвати і додати фото пізніше
-      if (req.file) {
+      // Фото необов'язкове: річ можна зареєструвати і додати фото пізніше.
+      // Порожній файл (0 байт) вважаємо відсутнім фото — так робить, наприклад, Swagger UI
+      if (req.file && req.file.size > 0) {
         const type = checkImage(req.file);
         filename = await savePhoto(config.cacheDir, req.file.buffer, type);
         mime = type.mime;

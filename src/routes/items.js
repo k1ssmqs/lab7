@@ -101,7 +101,7 @@ function createItemsRouter(config) {
     .put(requireContentType('multipart/form-data'), upload, async (req, res) => {
       const id = parseId(req.params.id);
       await findItem(id); // спочатку 404, якщо речі немає
-      if (!req.file) throw new HttpError(400, "Файл у полі photo обов'язковий");
+      if (!req.file || req.file.size === 0) throw new HttpError(400, "Файл у полі photo обов'язковий");
       const type = checkImage(req.file);
       const filename = await savePhoto(config.cacheDir, req.file.buffer, type);
 
