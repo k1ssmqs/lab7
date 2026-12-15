@@ -1,10 +1,10 @@
 // Веб-форми (файли викладача) та операції, які вони викликають:
-// реєстрація речі (POST /register)
+// реєстрація речі (POST /register) і пошук (GET /search)
 const express = require('express');
 const path = require('node:path');
 const { pool } = require('../db');
-const { methodNotAllowed, requireContentType } = require('../errors');
-const { parseName, parseDescription } = require('../validation');
+const { HttpError, methodNotAllowed, requireContentType } = require('../errors');
+const { parseId, parseName, parseDescription } = require('../validation');
 const { upload, checkImage, savePhoto, deletePhoto } = require('../photos');
 const { toItem } = require('./items');
 const { page, itemTable } = require('../views');
@@ -17,6 +17,10 @@ function createFormsRouter(config) {
   // HTML-файли форм
   router.route('/RegisterForm.html')
     .get((req, res) => res.sendFile(path.join(publicDir, 'RegisterForm.html')))
+    .all(methodNotAllowed(['GET', 'HEAD']));
+
+  router.route('/SearchForm.html')
+    .get((req, res) => res.sendFile(path.join(publicDir, 'SearchForm.html')))
     .all(methodNotAllowed(['GET', 'HEAD']));
 
   // 1. Реєстрація речі (форма реєстрації, multipart/form-data)
@@ -58,6 +62,26 @@ function createFormsRouter(config) {
       });
     })
     .all(methodNotAllowed(['POST']));
+
+  // 8. Пошук за ідентифікатором (форма пошуку, GET із параметрами в рядку запиту)
+  router.route('/search')
+    .get(async (req, res) => {
+      // req.query розбирає вбудований парсер рядка запиту Express
+      const id = parseId(req.query.id);
+      // Вимкнений checkbox браузер не надсилає взагалі,
+      // тому перевіряємо наявність параметра, а не його значення
+      const includePhoto = Object.hasOwn(req.query, 'includePhoto');
+
+      const { rows } = await pool.query('SELECT * FROM items WHERE id = $1', [id]);
+      if (rows.length === 0) throw new HttpError(404, `Річ з id ${id} не знайдено`);
+
+      const item = toItem(rows[0], { withPhoto: includePhoto });
+      res.format({
+        json: () => res.json(item),
+        html: () => res.send(page(`Знайдено річ №${item.id}`, itemTable(item))),
+      });
+    })
+    .all(methodNotAllowed(['GET', 'HEAD']));
 
   return router;
 }
