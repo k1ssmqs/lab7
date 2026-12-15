@@ -1,8 +1,8 @@
 // Ресурс «речі» (/items) і підресурс «фото речі» (/items/:id/photo)
 const express = require('express');
 const { pool } = require('../db');
-const { HttpError, methodNotAllowed } = require('../errors');
-const { parseId } = require('../validation');
+const { HttpError, methodNotAllowed, requireContentType } = require('../errors');
+const { parseId, parseName, parseDescription } = require('../validation');
 
 // Перетворює рядок таблиці на JSON-представлення речі.
 // Назву файлу на диску клієнт не бачить — лише посилання на підресурс.
@@ -42,7 +42,38 @@ function createItemsRouter(config) {
       const row = await findItem(parseId(req.params.id));
       res.json(toItem(row));
     })
-    .all(methodNotAllowed(['GET', 'HEAD']));
+    // 4. Зміна назви та/або опису (JSON)
+    .patch(requireContentType('application/json'), express.json(), async (req, res) => {
+      const id = parseId(req.params.id);
+      const body = req.body;
+      if (typeof body !== 'object' || body === null || Array.isArray(body)) {
+        throw new HttpError(400, 'Тіло запиту має бути JSON-об’єктом');
+      }
+      const allowed = ['name', 'description'];
+      const unknown = Object.keys(body).filter((key) => !allowed.includes(key));
+      if (unknown.length > 0) {
+        throw new HttpError(400, `Поля не можна змінювати: ${unknown.join(', ')}. Дозволено: name, description`);
+      }
+      if (!('name' in body) && !('description' in body)) {
+        throw new HttpError(400, 'Потрібно передати хоча б одне поле: name або description');
+      }
+      const name = 'name' in body ? parseName(body.name) : null;
+      const description = 'description' in body ? parseDescription(body.description) : null;
+
+      // COALESCE: якщо поле не передали ($2 або $3 = NULL), лишаємо старе значення
+      const { rows } = await pool.query(
+        `UPDATE items
+            SET name = COALESCE($2, name),
+                description = COALESCE($3, description),
+                updated_at = now()
+          WHERE id = $1
+      RETURNING *`,
+        [id, name, description],
+      );
+      if (rows.length === 0) throw new HttpError(404, `Річ з id ${id} не знайдено`);
+      res.json(toItem(rows[0]));
+    })
+    .all(methodNotAllowed(['GET', 'HEAD', 'PATCH']));
 
   return router;
 }
