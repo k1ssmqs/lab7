@@ -24,10 +24,17 @@ services:
       db:
         condition: service_healthy                   # сервер стартує, коли база готова
     # Аргументи командного рядка підставляються з .env
-    command: node src/index.js --host ${HOST} --port ${PORT} --cache ${CACHE_DIR}
+    command: >
+      npx nodemon --inspect=0.0.0.0:9229 src/index.js
+      --host ${HOST} --port ${PORT} --cache ${CACHE_DIR}
     ports:
       - "${PORT}:${PORT}"
+      - "127.0.0.1:9229:9229"                        # інспектор доступний лише з цього комп'ютера
     volumes:
+      - ./src:/app/src                               # bind mount: зміни коду одразу видно в контейнері
+      - ./public:/app/public
+      - ./docs:/app/docs
+      - ./nodemon.json:/app/nodemon.json
       - photos:/data/photos                          # фото переживають перезапуск
 
 volumes:

@@ -9,7 +9,7 @@ async function main() {
 
   const app = createApp(config);
   app.listen(config.port, config.host, () => {
-    console.log(`Сервер працює на http://${config.host}:${config.port}`);
+    console.log(`Сервер інвентаризації працює на http://${config.host}:${config.port}`);
     console.log(`Фото зберігаються в ${config.cacheDir}`);
   });
 }
