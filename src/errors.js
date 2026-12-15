@@ -74,7 +74,7 @@ function errorHandler(err, req, res, next) {
     html: () => res.send(page(`Помилка ${status}`,
       `<p class="error"><b>${status} ${escapeHtml(body.error)}</b></p>
        <p>${escapeHtml(message)}</p>
-       <p><a href="/register">Реєстрація</a> · <a href="/search">Пошук</a></p>`)),
+       <p><a href="/RegisterForm.html">Реєстрація</a> · <a href="/SearchForm.html">Пошук</a></p>`)),
     default: () => res.json(body),
   });
 }

@@ -14,14 +14,15 @@ function parseId(value) {
   return Number(text);
 }
 
-// Назва: обов'язковий непорожній рядок
-function parseName(value) {
+// Назва: обов'язковий непорожній рядок.
+// field — як поле називається в запиті (у формі inventory_name, у JSON name)
+function parseName(value, field = 'name') {
   if (typeof value !== 'string' || value.trim() === '') {
-    throw new HttpError(400, "Поле name обов'язкове і не може бути порожнім");
+    throw new HttpError(400, `Поле ${field} обов'язкове і не може бути порожнім`);
   }
   const name = value.trim();
   if (name.length > NAME_MAX) {
-    throw new HttpError(400, `Поле name не може бути довшим за ${NAME_MAX} символів`);
+    throw new HttpError(400, `Поле ${field} не може бути довшим за ${NAME_MAX} символів`);
   }
   return name;
 }

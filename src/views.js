@@ -39,7 +39,7 @@ function itemTable(item) {
       if (key === 'photo_url' && value) {
         shown = `<a href="${escapeHtml(value)}">${escapeHtml(value)}</a>`;
       } else if (value instanceof Date) {
-        shown = escapeHtml(value.toLocaleString('uk-UA'));
+        shown = escapeHtml(value.toLocaleString('uk-UA', { timeZone: 'Europe/Kyiv' }));
       } else {
         shown = escapeHtml(value === '' || value == null ? '—' : value);
       }
@@ -48,7 +48,7 @@ function itemTable(item) {
     .join('\n');
   const img = item.photo_url ? `<div><img src="${escapeHtml(item.photo_url)}" alt="Фото речі"></div>` : '';
   return `<table>${rows}</table>${img}
-  <p><a href="/register">Зареєструвати ще</a> · <a href="/search">Пошук</a></p>`;
+  <p><a href="/RegisterForm.html">Зареєструвати ще</a> · <a href="/SearchForm.html">Пошук</a></p>`;
 }
 
 module.exports = { escapeHtml, page, itemTable };
