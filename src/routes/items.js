@@ -74,7 +74,18 @@ function createItemsRouter(config) {
       if (rows.length === 0) throw new HttpError(404, `Річ з id ${id} не знайдено`);
       res.json(toItem(rows[0]));
     })
-    .all(methodNotAllowed(['GET', 'HEAD', 'PATCH']));
+    // 7. Видалення речі
+    .delete(async (req, res) => {
+      const id = parseId(req.params.id);
+      const { rows } = await pool.query(
+        'DELETE FROM items WHERE id = $1 RETURNING photo_filename',
+        [id],
+      );
+      if (rows.length === 0) throw new HttpError(404, `Річ з id ${id} не знайдено`);
+      await deletePhoto(config.cacheDir, rows[0].photo_filename);
+      res.status(204).end();
+    })
+    .all(methodNotAllowed(['GET', 'HEAD', 'PATCH', 'DELETE']));
 
   router.route('/:id/photo')
     // 5. Саме фото — браузер показує його як зображення
