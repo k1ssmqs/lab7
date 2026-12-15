@@ -58,24 +58,25 @@ node src/index.js --host <address> --port <number> --cache <dir>
 | Колекція речей | `/items` | усі речі |
 | Річ | `/items/{id}` | одна річ |
 | Фото речі (підресурс) | `/items/{id}/photo` | зображення речі |
-| Форма реєстрації | `/register` | HTML-сторінка |
-| Пошук | `/search` | HTML-форма (GET) і операція пошуку (POST) |
+| Реєстрація | `/register` | приймає дані форми реєстрації |
+| Пошук | `/search` | пошук речі за ідентифікатором |
+| Форми | `/RegisterForm.html`, `/SearchForm.html` | HTML-файли форм |
 | Документація | `/docs` | Swagger UI |
 
 ### Операції
 
-| № | Дія | Метод і шлях | Тіло запиту (Content-Type) | Успіх | Помилки |
+| № | Дія | Метод і шлях | Формат даних | Успіх | Помилки |
 |---|---|---|---|---|---|
-| 1 | Зареєструвати річ | `POST /items` | `multipart/form-data` | `201` + `Location` | 400, 415 |
+| 1 | Зареєструвати річ (форма) | `POST /register` | тіло `multipart/form-data` | `201` + `Location` | 400, 415 |
 | 2 | Перелік речей | `GET /items` | — | `200` | — |
 | 3 | Одна річ | `GET /items/{id}` | — | `200` | 400, 404 |
-| 4 | Змінити назву/опис | `PATCH /items/{id}` | `application/json` | `200` | 400, 404, 415 |
+| 4 | Змінити назву/опис | `PATCH /items/{id}` | тіло `application/json` | `200` | 400, 404, 415 |
 | 5 | Отримати фото | `GET /items/{id}/photo` | — | `200` (`image/*`) | 400, 404 |
-| 6 | Замінити фото | `PUT /items/{id}/photo` | `multipart/form-data` | `200` | 400, 404, 415 |
+| 6 | Замінити фото | `PUT /items/{id}/photo` | тіло `multipart/form-data` | `200` | 400, 404, 415 |
 | 7 | Видалити річ | `DELETE /items/{id}` | — | `204` | 400, 404 |
-| 8 | Знайти річ (форма) | `POST /search` | `application/x-www-form-urlencoded` | `200` | 400, 404, 415 |
-| – | Форма реєстрації | `GET /register` | — | `200` (`text/html`) | — |
-| – | Форма пошуку | `GET /search` | — | `200` (`text/html`) | — |
+| 8 | Знайти річ (форма) | `GET /search` | рядок запиту (`?id=…&includePhoto=on`) | `200` | 400, 404 |
+| – | Форма реєстрації | `GET /RegisterForm.html` | — | `200` (`text/html`) | — |
+| – | Форма пошуку | `GET /SearchForm.html` | — | `200` (`text/html`) | — |
 
 Для всіх шляхів: інший метод → **405** із заголовком `Allow`; неіснуючий шлях → **404**.
 
@@ -94,11 +95,11 @@ node src/index.js --host <address> --port <number> --cache <dir>
 | `created_at` | string (date-time) | сервер | час реєстрації |
 | `updated_at` | string (date-time) | сервер | час останньої зміни |
 
-**1. `POST /items`** — `multipart/form-data`
+**1. `POST /register`** — `multipart/form-data` (поля задані формою `RegisterForm.html`)
 
 | Поле | Тип | Обов'язкове | Примітка |
 |---|---|---|---|
-| `name` | text | так | не порожнє, до 200 символів |
+| `inventory_name` | text | так | назва; не порожня, до 200 символів |
 | `description` | text | ні | до 2000 символів |
 | `photo` | file | ні | JPEG, PNG, GIF, WebP; до 5 МБ |
 
@@ -120,11 +121,22 @@ node src/index.js --host <address> --port <number> --cache <dir>
 
 **7. `DELETE /items/{id}`** — відповідь `204` без тіла. Файл фото видаляється.
 
-**8. `POST /search`** — `application/x-www-form-urlencoded`
+**8. `GET /search`** — параметри рядка запиту (поля задані формою `SearchForm.html`)
 
-| Поле | Тип | Обов'язкове | Примітка |
+| Параметр | Тип | Обов'язковий | Примітка |
 |---|---|---|---|
 | `id` | integer | так | ідентифікатор речі |
-| `include_photo` | string | ні | якщо поле присутнє — у відповіді є `photo_url` |
+| `includePhoto` | string | ні | якщо параметр присутній — у відповіді є `photo_url` |
 
 Відповідь `200` — річ (JSON; HTML, якщо `Accept: text/html`).
+
+### Зміни таблиці після Частини 2
+
+До методички додано готові форми `RegisterForm.html` і `SearchForm.html`, тому API змінено під них:
+
+| Було | Стало | Причина |
+|---|---|---|
+| `POST /items`, поле `name` | `POST /register`, поле `inventory_name` | `action` і назви полів задані формою реєстрації |
+| `POST /search`, тіло urlencoded, поле `include_photo` | `GET /search`, рядок запиту, параметр `includePhoto` | форма пошуку надсилає `method="GET"` |
+| форми за шляхами `GET /register`, `GET /search` | `GET /RegisterForm.html`, `GET /SearchForm.html` | шлях `/search` тепер виконує пошук |
+| `POST /search` → 415 | немає | у GET-запиту немає тіла |
