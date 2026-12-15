@@ -1,0 +1,35 @@
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    # Значення ${...} Compose бере з файлу .env у теці проєкту
+    environment:
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: ${DB_NAME}
+    volumes:
+      - pgdata:/var/lib/postgresql/data              # дані бази переживають перезапуск
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro   # створення таблиці
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+  server:
+    build: .
+    restart: unless-stopped
+    env_file: .env                                   # усі змінні .env стають змінними середовища контейнера
+    depends_on:
+      db:
+        condition: service_healthy                   # сервер стартує, коли база готова
+    # Аргументи командного рядка підставляються з .env
+    command: node src/index.js --host ${HOST} --port ${PORT} --cache ${CACHE_DIR}
+    ports:
+      - "${PORT}:${PORT}"
+    volumes:
+      - photos:/data/photos                          # фото переживають перезапуск
+
+volumes:
+  pgdata:
+  photos:

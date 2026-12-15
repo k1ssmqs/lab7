@@ -1,0 +1,16 @@
+# Сторонні модулі встановлюються через npm install
+node_modules/
+
+# Секрети: паролі та налаштування
+.env
+
+# Завантажені фото (якщо сервер запускали без Docker)
+photos/
+cache/
+
+# Службові файли
+npm-debug.log*
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
